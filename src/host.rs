@@ -120,6 +120,10 @@ pub struct RfcommTx<'a> {
 
 impl RfcommTx<'_> {
     /// Queues `data` on `dlc`, all or nothing.
+    ///
+    /// # Errors
+    ///
+    /// [`SendError`] if `dlc` is not open or its buffer has no room for `data`.
     pub fn send(&mut self, dlc: Dlc, data: &[u8]) -> Result<(), SendError> {
         self.rfcomm.send(dlc, data)
     }
@@ -158,7 +162,12 @@ pub enum ProfileError {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Request {
     /// See [`Requests::connect_profile`].
-    ConnectProfile { bd_addr: BdAddr, uuid: u16 },
+    ConnectProfile {
+        /// The device to connect to.
+        bd_addr: BdAddr,
+        /// The 16-bit service class UUID of the profile.
+        uuid: u16,
+    },
 }
 
 /// Requests for [`run`], from code running alongside it in the same task.
@@ -173,6 +182,7 @@ impl Default for Requests {
 }
 
 impl Requests {
+    /// An empty request queue.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -222,11 +232,15 @@ impl Handler for NoHandler {}
 /// Everything the runner drives, owned by the application so it can be a
 /// `static` on a device.
 pub struct Stack<'r, S> {
+    /// Connections, pairing and encryption.
     pub security: Security,
+    /// L2CAP channels.
     pub l2cap: L2cap,
+    /// The SDP server and its records.
     pub sdp: SdpServer<'r>,
     /// Register server channels with `stack.rfcomm.register(channel)`.
     pub rfcomm: Rfcomm,
+    /// Where link keys are kept between pairings.
     pub keys: S,
     sdp_client: SdpClient,
     /// ACL links and their peers, for requests that name a device.
@@ -787,6 +801,10 @@ async fn reply<C: HostController, H: Handler>(
 }
 
 /// Sends the command for `action`.
+///
+/// # Errors
+///
+/// The controller's error, if it refuses the command.
 pub async fn execute<C: HostController>(
     controller: &C,
     action: Action,

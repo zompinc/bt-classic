@@ -26,6 +26,10 @@ pub const MTU: u16 = 672;
 pub const MAX_PDU: usize = 4 + MTU as usize;
 
 /// Protocol/Service Multiplexer values.
+#[expect(
+    missing_docs,
+    reason = "PSM values, named as the Assigned Numbers name them"
+)]
 pub mod psm {
     pub const SDP: u16 = 0x0001;
     pub const RFCOMM: u16 = 0x0003;
@@ -96,7 +100,9 @@ mod info {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Channel {
+    /// The ACL connection the channel runs on.
     pub handle: ConnHandle,
+    /// The protocol on the channel, such as [`psm::RFCOMM`].
     pub psm: u16,
     /// Our channel ID: where the peer sends.
     pub local_cid: u16,
@@ -127,7 +133,9 @@ impl Channel {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ChannelEvent {
+    /// Both sides finished configuring the channel: data may flow.
     Opened(Channel),
+    /// The channel was disconnected, by either side or with its connection.
     Closed(Channel),
     /// A channel we asked for with [`L2cap::connect`] was refused.
     Failed(Channel),
@@ -136,13 +144,16 @@ pub enum ChannelEvent {
 /// Data that arrived on an open channel.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Received<'a> {
+    /// The channel the data arrived on.
     pub channel: Channel,
+    /// The payload, without the L2CAP header.
     pub data: &'a [u8],
 }
 
 /// A PDU to send: basic header included.
 #[derive(Clone)]
 pub struct Outbound {
+    /// The ACL connection to send it on.
     pub handle: ConnHandle,
     len: usize,
     bytes: [u8; MAX_PDU],
@@ -355,6 +366,10 @@ impl L2cap {
     }
 
     /// Queues `data` as one SDU on the open channel `local_cid`.
+    ///
+    /// # Errors
+    ///
+    /// [`SendError`] if the channel is not open, `data` is longer than the peer's MTU, or the outbox is full.
     pub fn send(&mut self, local_cid: u16, data: &[u8]) -> Result<(), SendError> {
         let channel = *self
             .channels
@@ -1185,7 +1200,7 @@ mod tests {
                 &[0, 0, c[0], c[1], 0x01, 0x00, 0, 0],
             ),
         );
-        assert!(outbox(&mut l2cap).is_empty());
+        assert_eq!(outbox(&mut l2cap), Vec::<Vec<u8>>::new());
         feed(
             &mut l2cap,
             &signal(

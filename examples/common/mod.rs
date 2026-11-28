@@ -198,7 +198,7 @@ pub async fn events<T>(
 }
 
 /// `AA:BB:CC:DD:EE:FF`, most significant byte first.
-pub fn addr(address: &BdAddr) -> String {
+pub fn addr(address: BdAddr) -> String {
     let b = address.raw();
     format!(
         "{:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X}",

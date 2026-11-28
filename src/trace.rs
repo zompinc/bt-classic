@@ -182,8 +182,8 @@ impl<T: embedded_io_async::Write, S: Sink, const N: usize> embedded_io_async::Wr
 
 /// The btsnoop capture format, datalink type 1002 (H4).
 ///
-/// A capture is [`FILE_HEADER`] followed, for each packet, by
-/// [`record_header`] and the packet bytes, indicator included.
+/// A capture is [`FILE_HEADER`](btsnoop::FILE_HEADER) followed, for each packet, by
+/// [`record_header`](btsnoop::record_header) and the packet bytes, indicator included.
 pub mod btsnoop {
     use super::{Direction, indicator};
 

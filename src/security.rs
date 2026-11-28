@@ -141,7 +141,7 @@ impl Default for SecurityConfig {
 }
 
 impl SecurityConfig {
-    fn authentication_requirements(&self) -> AuthenticationRequirements {
+    fn authentication_requirements(self) -> AuthenticationRequirements {
         match (self.bonding, self.mitm) {
             (true, true) => AuthenticationRequirements::MitmRequiredGeneralBonding,
             (true, false) => AuthenticationRequirements::MitmNotRequiredGeneralBonding,
@@ -154,6 +154,10 @@ impl SecurityConfig {
 /// A reply command for the controller.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[expect(
+    missing_docs,
+    reason = "the fields are the HCI command parameters, named as the Core specification names them"
+)]
 pub enum Action {
     /// `Accept_Connection_Request`.
     AcceptConnection { bd_addr: BdAddr, role: Role },
@@ -181,6 +185,10 @@ pub enum Action {
 /// Something the application may want to know.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[expect(
+    missing_docs,
+    reason = "the fields are HCI event parameters, named as the Core specification names them"
+)]
 pub enum Notice {
     /// A device asked to connect; `accepted` says what we answered.
     ConnectionRequest { bd_addr: BdAddr, accepted: bool },
@@ -219,7 +227,9 @@ pub enum Notice {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct ConfirmRequest {
+    /// The device being paired.
     pub bd_addr: BdAddr,
+    /// The six-digit number to show, 0 to 999999.
     pub numeric_value: u32,
 }
 
@@ -353,7 +363,7 @@ impl Security {
                 })
             }
             Event::UserConfirmationRequest(e) => {
-                if self.needs_user(&e.bd_addr) {
+                if self.needs_user(e.bd_addr) {
                     Output {
                         confirm: Some(ConfirmRequest {
                             bd_addr: e.bd_addr,
@@ -370,7 +380,7 @@ impl Security {
                 }
             }
             Event::SimplePairingComplete(e) => {
-                self.forget_peer_io(&e.bd_addr);
+                self.forget_peer_io(e.bd_addr);
                 if e.status == Status::SUCCESS {
                     // Paired is reported with the key, in Link_Key_Notification.
                     Output::default()
@@ -420,7 +430,7 @@ impl Security {
 
     /// Numeric comparison only means something when both sides can show the
     /// number and answer yes or no; every other combination is Just Works.
-    fn needs_user(&self, bd_addr: &BdAddr) -> bool {
+    fn needs_user(&self, bd_addr: BdAddr) -> bool {
         if self.config.io_capability != IoCapability::DisplayYesNo {
             return false;
         }
@@ -428,21 +438,21 @@ impl Security {
             .peer_io
             .iter()
             .flatten()
-            .find(|(addr, _)| addr == bd_addr)
+            .find(|(addr, _)| *addr == bd_addr)
             .map(|&(_, io)| io);
         // Without the peer's answer, ask rather than guess.
         peer.is_none_or(|io| io == IoCapability::DisplayYesNo)
     }
 
     fn remember_peer_io(&mut self, bd_addr: BdAddr, io: IoCapability) {
-        self.forget_peer_io(&bd_addr);
+        self.forget_peer_io(bd_addr);
         let slot = self.peer_io.iter().position(Option::is_none).unwrap_or(0);
         self.peer_io[slot] = Some((bd_addr, io));
     }
 
-    fn forget_peer_io(&mut self, bd_addr: &BdAddr) {
+    fn forget_peer_io(&mut self, bd_addr: BdAddr) {
         for entry in &mut self.peer_io {
-            if matches!(entry, Some((addr, _)) if addr == bd_addr) {
+            if matches!(entry, Some((addr, _)) if *addr == bd_addr) {
                 *entry = None;
             }
         }
@@ -538,7 +548,7 @@ mod tests {
         feed(&mut security, &mut store, 0x32, &response[..9]);
 
         // User_Confirmation_Request: Just Works, confirmed without asking.
-        let confirm = with_addr(&123456u32.to_le_bytes());
+        let confirm = with_addr(&123_456u32.to_le_bytes());
         let out = feed(&mut security, &mut store, 0x33, &confirm[..10]);
         assert_eq!(out.confirm, None);
         assert_eq!(
@@ -589,10 +599,10 @@ mod tests {
 
         let response = with_addr(&[0x01, 0x00, 0x05]);
         feed(&mut security, &mut store, 0x32, &response[..9]);
-        let confirm = with_addr(&654321u32.to_le_bytes());
+        let confirm = with_addr(&654_321u32.to_le_bytes());
         let out = feed(&mut security, &mut store, 0x33, &confirm[..10]);
         let request = out.confirm.unwrap();
-        assert_eq!(request.numeric_value, 654321);
+        assert_eq!(request.numeric_value, 654_321);
         assert_eq!(out.action, None);
         assert_eq!(
             security.confirm(&request, false),

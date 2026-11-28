@@ -57,6 +57,10 @@ impl ClassOfDevice {
 }
 
 /// Major service class bits of a [`ClassOfDevice`].
+#[expect(
+    missing_docs,
+    reason = "service class bits, named as the Assigned Numbers name them"
+)]
 pub mod service {
     pub const LIMITED_DISCOVERABLE: u32 = 1 << 13;
     pub const LE_AUDIO: u32 = 1 << 14;
@@ -71,6 +75,10 @@ pub mod service {
 }
 
 /// Major device classes of a [`ClassOfDevice`].
+#[expect(
+    missing_docs,
+    reason = "major device classes, named as the Assigned Numbers name them"
+)]
 pub mod major {
     pub const MISCELLANEOUS: u8 = 0x00;
     pub const COMPUTER: u8 = 0x01;
@@ -86,6 +94,10 @@ pub mod major {
 }
 
 /// Minor device classes for [`major::AUDIO_VIDEO`].
+#[expect(
+    missing_docs,
+    reason = "minor device classes, named as the Assigned Numbers name them"
+)]
 pub mod audio_video {
     pub const WEARABLE_HEADSET: u8 = 0x01;
     pub const HANDS_FREE: u8 = 0x02;
@@ -115,6 +127,10 @@ fn truncate_utf8(s: &str, max: usize) -> &[u8] {
 }
 
 /// EIR data types (Assigned Numbers, 2.3).
+#[expect(
+    missing_docs,
+    reason = "EIR data types, named as the Assigned Numbers name them"
+)]
 pub mod eir_type {
     pub const UUID16_INCOMPLETE: u8 = 0x02;
     pub const UUID16_COMPLETE: u8 = 0x03;
@@ -161,6 +177,10 @@ impl Eir {
     }
 
     /// Appends one structure.
+    ///
+    /// # Errors
+    ///
+    /// [`EirFull`] if it does not fit; nothing is appended then.
     pub fn push(&mut self, data_type: u8, data: &[u8]) -> Result<&mut Self, EirFull> {
         let needed = 2 + data.len();
         if needed > self.remaining() || data.len() > 254 {
@@ -175,6 +195,10 @@ impl Eir {
 
     /// Appends the device name: complete if it fits, otherwise shortened to
     /// the space left.
+    ///
+    /// # Errors
+    ///
+    /// [`EirFull`] if not even the structure's header fits.
     pub fn name(&mut self, name: &str) -> Result<&mut Self, EirFull> {
         let room = self.remaining().checked_sub(2).ok_or(EirFull)?;
         if name.len() <= room {
@@ -185,6 +209,10 @@ impl Eir {
     }
 
     /// Appends a complete list of 16-bit service UUIDs.
+    ///
+    /// # Errors
+    ///
+    /// [`EirFull`] if it does not fit; nothing is appended then.
     pub fn uuid16(&mut self, uuids: &[u16]) -> Result<&mut Self, EirFull> {
         let mut data = [0u8; 238];
         let len = uuids.len() * 2;
@@ -199,6 +227,10 @@ impl Eir {
 
     /// Appends a complete list of 128-bit service UUIDs, given as numbers
     /// (`0x4de17a00_52cb_11e6_bdf4_0800200c9a66`).
+    ///
+    /// # Errors
+    ///
+    /// [`EirFull`] if it does not fit; nothing is appended then.
     pub fn uuid128(&mut self, uuids: &[u128]) -> Result<&mut Self, EirFull> {
         let mut data = [0u8; 224];
         let len = uuids.len() * 16;
@@ -366,6 +398,10 @@ impl<C> ClassicController for C where
 ///
 /// Like every command, this only completes while something polls
 /// [`Controller::read`]; run it alongside the event loop.
+///
+/// # Errors
+///
+/// The first command that fails. A controller refusing `Host_Buffer_Size` is not an error.
 pub async fn bring_up<C: ClassicController>(
     controller: &C,
     config: &Config<'_>,
@@ -427,6 +463,10 @@ pub async fn bring_up<C: ClassicController>(
 }
 
 /// Turns answering inquiries and pages on or off.
+///
+/// # Errors
+///
+/// The controller's error, if it refuses `Write_Scan_Enable`.
 pub async fn set_scan_enable<C: ControllerCmdSync<WriteScanEnable>>(
     controller: &C,
     discoverable: bool,

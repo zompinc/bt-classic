@@ -21,6 +21,10 @@ pub const fn uuid_from_short(short: u32) -> u128 {
 }
 
 /// Universal attribute IDs (Assigned Numbers, 5.1).
+#[expect(
+    missing_docs,
+    reason = "attribute IDs, named as the Assigned Numbers name them"
+)]
 pub mod attribute {
     pub const SERVICE_RECORD_HANDLE: u16 = 0x0000;
     pub const SERVICE_CLASS_ID_LIST: u16 = 0x0001;
@@ -34,6 +38,10 @@ pub mod attribute {
 }
 
 /// UUIDs SDP records commonly use.
+#[expect(
+    missing_docs,
+    reason = "service class and protocol UUIDs, named as the Assigned Numbers name them"
+)]
 pub mod uuid {
     pub const L2CAP: u16 = 0x0100;
     pub const RFCOMM: u16 = 0x0003;
@@ -47,17 +55,29 @@ pub mod uuid {
 /// A data element (Core v5.4, Vol 3, Part B, 3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DataElement<'a> {
+    /// Null, with no value.
     Nil,
+    /// An unsigned 8-bit integer.
     U8(u8),
+    /// An unsigned 16-bit integer.
     U16(u16),
+    /// An unsigned 32-bit integer.
     U32(u32),
+    /// A 16-bit UUID, short for one on the Bluetooth base UUID.
     Uuid16(u16),
+    /// A 32-bit UUID, short for one on the Bluetooth base UUID.
     Uuid32(u32),
+    /// A full 128-bit UUID.
     Uuid128(u128),
+    /// A text string, UTF-8 here.
     Text(&'a str),
+    /// A boolean.
     Bool(bool),
+    /// A sequence: every element applies.
     Sequence(&'a [DataElement<'a>]),
+    /// An alternative: one element is chosen.
     Alternative(&'a [DataElement<'a>]),
+    /// A URL.
     Url(&'a str),
 }
 
@@ -90,6 +110,10 @@ impl DataElement<'_> {
     }
 
     /// Appends the encoding to `out`.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if `out` runs out of room; what fit stays written.
     pub fn encode(&self, out: &mut Writer<'_>) -> Result<(), Full> {
         match *self {
             Self::Nil => out.byte(kind::NIL << 3),
@@ -144,7 +168,9 @@ impl DataElement<'_> {
             Self::Uuid32(v) => f(uuid_from_short(v)),
             Self::Uuid128(v) => f(v),
             Self::Sequence(items) | Self::Alternative(items) => {
-                items.iter().for_each(|i| i.for_each_uuid(f));
+                for i in items {
+                    i.for_each_uuid(f);
+                }
             }
             _ => {}
         }
@@ -184,24 +210,37 @@ pub struct Writer<'a> {
 }
 
 impl<'a> Writer<'a> {
+    /// A writer that starts at the beginning of `buf`.
     pub fn new(buf: &'a mut [u8]) -> Self {
         Self { buf, len: 0 }
     }
 
+    /// How many bytes were written.
     #[must_use]
     pub fn len(&self) -> usize {
         self.len
     }
 
+    /// Whether nothing was written yet.
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
 
+    /// Appends one byte.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the buffer has no room; nothing is written then.
     pub fn byte(&mut self, b: u8) -> Result<(), Full> {
         self.bytes(&[b])
     }
 
+    /// Appends `b`.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if `b` does not fit; nothing is written then.
     pub fn bytes(&mut self, b: &[u8]) -> Result<(), Full> {
         let end = self.len + b.len();
         if end > self.buf.len() {
@@ -216,7 +255,9 @@ impl<'a> Writer<'a> {
 /// One attribute of a record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Attribute<'a> {
+    /// The attribute ID, such as [`attribute::SERVICE_CLASS_ID_LIST`].
     pub id: u16,
+    /// The attribute's value.
     pub value: DataElement<'a>,
 }
 
@@ -224,7 +265,9 @@ pub struct Attribute<'a> {
 /// the `ServiceRecordHandle` (0x0000), which comes from `handle`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ServiceRecord<'a> {
+    /// The record's handle, unique on this server.
     pub handle: u32,
+    /// The other attributes, sorted by ID.
     pub attributes: &'a [Attribute<'a>],
 }
 
@@ -346,6 +389,10 @@ mod pdu {
 }
 
 /// SDP error codes.
+#[expect(
+    missing_docs,
+    reason = "error codes, named as the Core specification names them"
+)]
 pub mod error {
     pub const INVALID_RECORD_HANDLE: u16 = 0x0002;
     pub const INVALID_SYNTAX: u16 = 0x0003;
@@ -488,7 +535,7 @@ impl<'r> SdpServer<'r> {
             .map(|b| usize::from(u16::from_be_bytes([b[0], b[1]])));
         let result = match params_len {
             Some(len) if request.len() == 5 + len => {
-                self.dispatch(id, &request[5..], mtu, &transaction, &mut out)
+                self.dispatch(id, &request[5..], mtu, transaction, &mut out)
             }
             _ => Err(error::INVALID_PDU_SIZE),
         };
@@ -508,7 +555,7 @@ impl<'r> SdpServer<'r> {
         id: u8,
         params: &[u8],
         mtu: u16,
-        transaction: &[u8; 2],
+        transaction: [u8; 2],
         out: &mut Writer<'_>,
     ) -> Result<(), u16> {
         match id {
@@ -578,7 +625,7 @@ impl<'r> SdpServer<'r> {
         &mut self,
         params: &[u8],
         mtu: u16,
-        transaction: &[u8; 2],
+        transaction: [u8; 2],
         out: &mut Writer<'_>,
     ) -> Result<(), u16> {
         let (matches, rest) = self.search(params)?;
@@ -617,7 +664,7 @@ impl<'r> SdpServer<'r> {
         &mut self,
         params: &[u8],
         mtu: u16,
-        transaction: &[u8; 2],
+        transaction: [u8; 2],
         out: &mut Writer<'_>,
     ) -> Result<(), u16> {
         let handle = params.get(..4).ok_or(error::INVALID_SYNTAX)?;
@@ -655,7 +702,7 @@ impl<'r> SdpServer<'r> {
         &mut self,
         params: &[u8],
         mtu: u16,
-        transaction: &[u8; 2],
+        transaction: [u8; 2],
         out: &mut Writer<'_>,
     ) -> Result<(), u16> {
         let (matches, rest) = self.search(params)?;
@@ -705,7 +752,7 @@ impl<'r> SdpServer<'r> {
         offset: Option<usize>,
         max: usize,
         mtu: u16,
-        transaction: &[u8; 2],
+        transaction: [u8; 2],
         out: &mut Writer<'_>,
     ) -> Result<(), u16> {
         let start = offset.unwrap_or(0);
@@ -774,6 +821,7 @@ impl Default for SdpClient {
 }
 
 impl SdpClient {
+    /// An idle client.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -961,7 +1009,7 @@ mod tests {
         assert_eq!(encode(&DataElement::Nil), [0x00]);
         assert_eq!(encode(&DataElement::U8(8)), [0x08, 0x08]);
         assert_eq!(encode(&DataElement::U16(0x0102)), [0x09, 0x01, 0x02]);
-        assert_eq!(encode(&DataElement::U32(0x00010001)), [0x0a, 0, 1, 0, 1]);
+        assert_eq!(encode(&DataElement::U32(0x0001_0001)), [0x0a, 0, 1, 0, 1]);
         assert_eq!(encode(&DataElement::Uuid16(0x1108)), [0x19, 0x11, 0x08]);
         assert_eq!(encode(&DataElement::Bool(true)), [0x28, 0x01]);
         assert_eq!(encode(&DataElement::Text("hi")), [0x25, 0x02, b'h', b'i']);
@@ -1053,7 +1101,7 @@ mod tests {
         );
     }
 
-    /// Collects a ServiceSearchAttribute answer over as many continuation
+    /// Collects a `ServiceSearchAttribute` answer over as many continuation
     /// rounds as it takes.
     fn search_attribute_all(
         server: &mut SdpServer<'_>,
@@ -1096,10 +1144,10 @@ mod tests {
 
         // The whole answer is a sequence of the two records' attribute lists.
         let (items, rest) = parse_sequence(&whole).unwrap();
-        assert!(rest.is_empty());
+        assert_eq!(rest, &[] as &[u8]);
         let (first, items) = parse_sequence(items).unwrap();
         let (second, items) = parse_sequence(items).unwrap();
-        assert!(items.is_empty());
+        assert_eq!(items, &[] as &[u8]);
         // The AA record starts with its handle, then the class list.
         assert_eq!(&first[..8], &[0x09, 0x00, 0x00, 0x0a, 0, 1, 0, 1]);
         assert_eq!(&second[..8], &[0x09, 0x00, 0x00, 0x0a, 0, 1, 0, 2]);

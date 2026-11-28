@@ -1,6 +1,7 @@
 //! Pairing helpers for the examples: a file-backed link key store and a
 //! handler that prints progress and forwards it to the example's procedure.
 
+use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use bt_classic::gap;
@@ -44,14 +45,15 @@ impl KeyFile {
 
     fn save(&self) {
         let Some(path) = &self.path else { return };
-        let text: String = self
-            .keys
-            .iter()
-            .map(|(bd_addr, key)| {
-                let hex: String = key.key.iter().map(|b| format!("{b:02x}")).collect();
-                format!("{} {hex} {}\n", addr(bd_addr), key.kind as u8)
-            })
-            .collect();
+        let mut text = String::new();
+        for (bd_addr, key) in self.keys.iter() {
+            // Writing to a String cannot fail.
+            let _ = write!(text, "{} ", addr(*bd_addr));
+            for b in key.key {
+                let _ = write!(text, "{b:02x}");
+            }
+            let _ = writeln!(text, " {}", key.kind as u8);
+        }
         if let Err(e) = std::fs::write(path, text) {
             eprintln!("could not save link keys to {}: {e}", path.display());
         }
@@ -130,7 +132,7 @@ impl Handler for Console {
     fn ready(&mut self, info: &ControllerInfo) {
         println!(
             "   ready at {}, ACL buffers {} x {} bytes",
-            addr(&info.bd_addr),
+            addr(info.bd_addr),
             info.total_num_acl_data_packets,
             info.acl_data_packet_length,
         );
@@ -169,7 +171,7 @@ impl Handler for Console {
     fn profile_connected(&mut self, bd_addr: BdAddr, uuid: u16, dlc: Dlc, tx: &mut RfcommTx<'_>) {
         println!(
             "   profile 0x{uuid:04x} connected to {} on RFCOMM channel {}",
-            addr(&bd_addr),
+            addr(bd_addr),
             dlc.channel()
         );
         if !self.greeting.is_empty()
@@ -183,7 +185,7 @@ impl Handler for Console {
     fn profile_failed(&mut self, bd_addr: BdAddr, uuid: u16, error: ProfileError) {
         println!(
             "   profile 0x{uuid:04x} on {} failed: {error:?}",
-            addr(&bd_addr)
+            addr(bd_addr)
         );
         let _ = self.tx.send(Progress::Profile(Err(error)));
     }
@@ -214,10 +216,14 @@ impl Handler for Console {
         let _ = self.tx.send(Progress::Notice(notice));
     }
 
+    #[expect(
+        clippy::unused_async_trait_impl,
+        reason = "Handler::confirm is async so that a handler can wait for a person"
+    )]
     async fn confirm(&mut self, request: ConfirmRequest) -> bool {
         println!(
             "   confirm pairing with {}: {:06} (accepting)",
-            addr(&request.bd_addr),
+            addr(request.bd_addr),
             request.numeric_value
         );
         true
@@ -236,25 +242,25 @@ fn describe(notice: &Notice) -> String {
     match notice {
         Notice::ConnectionRequest { bd_addr, accepted } => format!(
             "connection request from {}: {}",
-            addr(bd_addr),
+            addr(*bd_addr),
             if *accepted { "accepted" } else { "rejected" }
         ),
         Notice::Connected { handle, bd_addr } => {
             format!(
                 "connected to {} (handle 0x{:03x})",
-                addr(bd_addr),
+                addr(*bd_addr),
                 handle.raw()
             )
         }
         Notice::ConnectionFailed { bd_addr, status } => {
-            format!("connection to {} failed: {status:?}", addr(bd_addr))
+            format!("connection to {} failed: {status:?}", addr(*bd_addr))
         }
         Notice::Disconnected { handle, reason } => {
             format!("disconnected (handle 0x{:03x}): {reason:?}", handle.raw())
         }
         Notice::LinkKeyRequested { bd_addr, bonded } => format!(
             "link key for {}: {}",
-            addr(bd_addr),
+            addr(*bd_addr),
             if *bonded {
                 "bonded, using stored key"
             } else {
@@ -267,14 +273,14 @@ fn describe(notice: &Notice) -> String {
             authentication_requirements,
         } => format!(
             "{} has {io_capability:?}, wants {authentication_requirements:?}",
-            addr(bd_addr)
+            addr(*bd_addr)
         ),
-        Notice::Paired { bd_addr, kind } => format!("paired with {}: {kind:?}", addr(bd_addr)),
+        Notice::Paired { bd_addr, kind } => format!("paired with {}: {kind:?}", addr(*bd_addr)),
         Notice::PairingFailed { bd_addr, status } => {
-            format!("pairing with {} failed: {status:?}", addr(bd_addr))
+            format!("pairing with {} failed: {status:?}", addr(*bd_addr))
         }
         Notice::LegacyPairingRefused { bd_addr } => {
-            format!("refused legacy PIN pairing from {}", addr(bd_addr))
+            format!("refused legacy PIN pairing from {}", addr(*bd_addr))
         }
         Notice::Authenticated { handle, status } => {
             format!("authentication (handle 0x{:03x}): {status:?}", handle.raw())
