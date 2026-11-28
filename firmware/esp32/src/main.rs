@@ -108,10 +108,15 @@ impl Handler for Echo {
     }
 }
 
+#[expect(
+    clippy::used_underscore_binding,
+    reason = "unused here, but the esp_hal::main expansion reads it"
+)]
 #[esp_hal::main]
 async fn main(_spawner: Spawner) {
-    let peripherals =
-        esp_hal::init(esp_hal::Config::default().with_cpu_clock(ClockConfig::from(CpuClock::max())));
+    let peripherals = esp_hal::init(
+        esp_hal::Config::default().with_cpu_clock(ClockConfig::from(CpuClock::max())),
+    );
     esp_log::init_uart!(peripherals);
     // At warn, because release builds log nothing below it (see ESP_LOG).
     warn!("bt-classic-esp32 {VERSION}");
@@ -120,11 +125,7 @@ async fn main(_spawner: Spawner) {
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     esp_rtos::start(timg0.timer0);
 
-    let connector = BleConnector::new(
-        peripherals.BT,
-        esp_radio::ble::Config::default(),
-    )
-    .unwrap();
+    let connector = BleConnector::new(peripherals.BT, esp_radio::ble::Config::default()).unwrap();
     // A BR/EDR ACL packet is up to 1021 bytes plus headers.
     let split: SplitAcl<_, 1028> = SplitAcl::new(connector);
     let hci: ExternalController<_, 4> = ExternalController::new(split);

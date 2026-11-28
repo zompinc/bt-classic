@@ -1,5 +1,5 @@
 //! Stamps the firmware version from git before the crate compiles: the
-//! analog of the MSBuild target that Nerdbank.GitVersioning runs before a
+//! analog of the `MSBuild` target that `Nerdbank.GitVersioning` runs before a
 //! .NET build. `env!("BT_CLASSIC_ESP32_VERSION")` in the code reads it.
 
 use std::process::Command;

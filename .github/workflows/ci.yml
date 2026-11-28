@@ -34,18 +34,23 @@ jobs:
       - name: Format
         run: cargo fmt --check
 
+      # Each feature set the crate supports, on the host and bare metal.
       - name: Clippy
-        run: cargo clippy --all-targets --features log -- -D warnings
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo clippy --all-targets --features log -- -D warnings
+          cargo clippy --lib --target riscv32imc-unknown-none-elf -- -D warnings
+          cargo clippy --lib --target riscv32imc-unknown-none-elf --features defmt -- -D warnings
+
+      - name: Docs
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: |
+          cargo doc --no-deps --features log
+          cargo doc --no-deps --target riscv32imc-unknown-none-elf --features defmt
 
       - name: Unit tests
         run: cargo test
-
-      # A bare-metal target proves the library stays no_std. The ESP32 itself
-      # (Xtensa) needs Espressif's toolchain, so it is not checked here.
-      - name: no_std build
-        run: |
-          cargo build --lib --target riscv32imc-unknown-none-elf
-          cargo build --lib --target riscv32imc-unknown-none-elf --features defmt
 
       - uses: actions/setup-python@v5
         with:
@@ -95,3 +100,38 @@ jobs:
             profile_check.log
           if-no-files-found: ignore
           retention-days: 5
+
+  firmware:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firmware/esp32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The version comes from git height, which needs the history.
+          fetch-depth: 0
+
+      # Installs the Xtensa toolchain as `esp`; rust-toolchain.toml names it
+      # by version, as zomp-esp32-bench installs it on a bench machine.
+      - uses: esp-rs/xtensa-toolchain@v1.7.0
+        with:
+          version: 1.100.0.0
+          buildtargets: esp32
+          ldproxy: false
+      - name: Name the toolchain by version
+        run: rustup toolchain link esp-1.100.0 "$(rustup run esp rustc --print sysroot)"
+
+      - uses: Swatinem/rust-cache@v2
+        if: ${{ !env.ACT }}
+        with:
+          workspaces: firmware/esp32
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --release -- -D warnings
+
+      - name: Build
+        run: cargo build --release

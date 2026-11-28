@@ -6,12 +6,14 @@ Checked on an ESP32-DevKitC (ESP32-D0WD-V3) with an Android phone: it pairs with
 
 ## Build and flash
 
-esp-hal's `main` branch needs the Xtensa toolchain 1.100 or later (`espup install`).
+`rust-toolchain.toml` pins the Xtensa toolchain `esp-1.100.0`. Install it under that name, beside any other: `espup install --name esp-1.100.0 --toolchain-version 1.100.0.0 --targets esp32`.
 
 ```sh
 cd firmware/esp32
 cargo run --release        # builds, flashes with espflash and opens the monitor
 ```
+
+The first log line after boot is the version, which `build.rs` takes from `version.json` and git (Nerdbank.GitVersioning). The ESP-IDF app descriptor carries the same version.
 
 ## Keep interrupt latency low
 
