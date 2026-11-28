@@ -15,6 +15,7 @@ pub const PSM: u16 = crate::l2cap::psm::SDP;
 pub const BASE_UUID: u128 = 0x00000000_0000_1000_8000_00805f9b34fb;
 
 /// A 16- or 32-bit UUID expanded with the Base UUID.
+#[must_use]
 pub const fn uuid_from_short(short: u32) -> u128 {
     BASE_UUID | ((short as u128) << 96)
 }
@@ -26,7 +27,7 @@ pub mod attribute {
     pub const PROTOCOL_DESCRIPTOR_LIST: u16 = 0x0004;
     pub const BROWSE_GROUP_LIST: u16 = 0x0005;
     pub const BLUETOOTH_PROFILE_DESCRIPTOR_LIST: u16 = 0x0009;
-    /// ServiceName at the primary language base (0x0100).
+    /// `ServiceName` at the primary language base (0x0100).
     pub const SERVICE_NAME: u16 = 0x0100;
     /// HSP's Remote Audio Volume Control.
     pub const REMOTE_AUDIO_VOLUME_CONTROL: u16 = 0x0302;
@@ -143,7 +144,7 @@ impl DataElement<'_> {
             Self::Uuid32(v) => f(uuid_from_short(v)),
             Self::Uuid128(v) => f(v),
             Self::Sequence(items) | Self::Alternative(items) => {
-                items.iter().for_each(|i| i.for_each_uuid(f))
+                items.iter().for_each(|i| i.for_each_uuid(f));
             }
             _ => {}
         }
@@ -187,10 +188,12 @@ impl<'a> Writer<'a> {
         Self { buf, len: 0 }
     }
 
+    #[must_use]
     pub fn len(&self) -> usize {
         self.len
     }
 
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
@@ -218,7 +221,7 @@ pub struct Attribute<'a> {
 }
 
 /// A service record. `attributes` must be sorted by ID and must not include
-/// the ServiceRecordHandle (0x0000), which comes from `handle`.
+/// the `ServiceRecordHandle` (0x0000), which comes from `handle`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ServiceRecord<'a> {
     pub handle: u32,
@@ -405,7 +408,7 @@ fn parse_uuid(kind: u8, value: &[u8]) -> Option<u128> {
     }
 }
 
-/// An AttributeIDList: 16-bit IDs and 32-bit ranges, kept as raw elements.
+/// An `AttributeIDList`: 16-bit IDs and 32-bit ranges, kept as raw elements.
 struct IdList<'a>(&'a [u8]);
 
 impl IdList<'_> {
@@ -455,6 +458,7 @@ pub struct SdpServer<'r> {
 
 impl<'r> SdpServer<'r> {
     /// A server for `records`.
+    #[must_use]
     pub const fn new(records: &'r [ServiceRecord<'r>]) -> Self {
         Self {
             records,
@@ -466,6 +470,7 @@ impl<'r> SdpServer<'r> {
     }
 
     /// The records served.
+    #[must_use]
     pub fn records(&self) -> &'r [ServiceRecord<'r>] {
         self.records
     }
@@ -516,7 +521,7 @@ impl<'r> SdpServer<'r> {
         }
     }
 
-    /// The records matching a ServiceSearchPattern at the front of `params`,
+    /// The records matching a `ServiceSearchPattern` at the front of `params`,
     /// and what follows it.
     fn search<'p>(
         &self,
@@ -752,7 +757,7 @@ pub enum Lookup {
 }
 
 /// Looks up a service's RFCOMM server channel on a peer's SDP server, with
-/// a Service Search Attribute request for its ProtocolDescriptorList. It
+/// a Service Search Attribute request for its `ProtocolDescriptorList`. It
 /// does no I/O: send what [`SdpClient::start`] writes on an SDP channel you
 /// opened, and hand it each response.
 pub struct SdpClient {
@@ -769,6 +774,7 @@ impl Default for SdpClient {
 }
 
 impl SdpClient {
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             uuid: 0,
@@ -875,7 +881,7 @@ impl SdpClient {
     }
 }
 
-/// The first RFCOMM channel in the ProtocolDescriptorLists of `lists`, a
+/// The first RFCOMM channel in the `ProtocolDescriptorLists` of `lists`, a
 /// sequence of attribute lists.
 fn rfcomm_channel(lists: &[u8]) -> Option<u8> {
     let (mut records, _) = parse_sequence(lists)?;
@@ -898,7 +904,7 @@ fn rfcomm_channel(lists: &[u8]) -> Option<u8> {
     None
 }
 
-/// The RFCOMM channel in a ProtocolDescriptorList's contents: the
+/// The RFCOMM channel in a `ProtocolDescriptorList`'s contents: the
 /// descriptor whose UUID is RFCOMM carries it as its parameter.
 fn rfcomm_in_protocols(mut descriptors: &[u8]) -> Option<u8> {
     while !descriptors.is_empty() {

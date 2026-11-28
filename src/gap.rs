@@ -24,6 +24,7 @@ pub struct ClassOfDevice(pub [u8; 3]);
 impl ClassOfDevice {
     /// Builds one from service class bits ([`service`]), a major device class
     /// ([`major`]) and a 6-bit minor device class.
+    #[must_use]
     pub const fn new(services: u32, major: u8, minor: u8) -> Self {
         let value =
             (services & 0x00ff_e000) | ((major as u32 & 0x1f) << 8) | ((minor as u32 & 0x3f) << 2);
@@ -31,21 +32,25 @@ impl ClassOfDevice {
     }
 
     /// The 24-bit value.
+    #[must_use]
     pub const fn value(self) -> u32 {
         self.0[0] as u32 | (self.0[1] as u32) << 8 | (self.0[2] as u32) << 16
     }
 
     /// The major device class.
+    #[must_use]
     pub const fn major(self) -> u8 {
         ((self.value() >> 8) & 0x1f) as u8
     }
 
     /// The minor device class.
+    #[must_use]
     pub const fn minor(self) -> u8 {
         ((self.value() >> 2) & 0x3f) as u8
     }
 
     /// The service class bits, in place (bits 13-23).
+    #[must_use]
     pub const fn services(self) -> u32 {
         self.value() & 0x00ff_e000
     }
@@ -89,8 +94,9 @@ pub mod audio_video {
     pub const CAR_AUDIO: u8 = 0x08;
 }
 
-/// The Write_Local_Name parameter for `name`: UTF-8, NUL-padded to 248 bytes,
+/// The `Write_Local_Name` parameter for `name`: UTF-8, NUL-padded to 248 bytes,
 /// cut at a character boundary if longer.
+#[must_use]
 pub fn local_name(name: &str) -> [u8; 248] {
     let mut out = [0u8; 248];
     let bytes = truncate_utf8(name, out.len());
@@ -140,6 +146,7 @@ impl Default for Eir {
 
 impl Eir {
     /// Empty EIR data.
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             buf: [0; 240],
@@ -148,6 +155,7 @@ impl Eir {
     }
 
     /// Bytes still free, including each structure's 2 header bytes.
+    #[must_use]
     pub const fn remaining(&self) -> usize {
         self.buf.len() - self.len
     }
@@ -204,11 +212,13 @@ impl Eir {
     }
 
     /// The structures written so far.
+    #[must_use]
     pub fn as_bytes(&self) -> &[u8] {
         &self.buf[..self.len]
     }
 
-    /// The Write_Extended_Inquiry_Response parameter: the data, zero-padded.
+    /// The `Write_Extended_Inquiry_Response` parameter: the data, zero-padded.
+    #[must_use]
     pub const fn to_array(&self) -> [u8; 240] {
         self.buf
     }
@@ -232,6 +242,7 @@ pub fn eir_structures(data: &[u8]) -> impl Iterator<Item = (u8, &[u8])> {
 }
 
 /// The name in EIR data, complete or shortened, if it has one.
+#[must_use]
 pub fn eir_name(data: &[u8]) -> Option<&str> {
     eir_structures(data)
         .find(|&(t, _)| t == eir_type::NAME_COMPLETE || t == eir_type::NAME_SHORTENED)
@@ -240,6 +251,7 @@ pub fn eir_name(data: &[u8]) -> Option<&str> {
 
 /// The events a classic device needs: connections, pairing (legacy and SSP),
 /// encryption, inquiry and link changes. LE events are left off.
+#[must_use]
 pub fn classic_event_mask() -> EventMask {
     EventMask::new()
         .enable_inquiry_complete(true)
@@ -300,7 +312,7 @@ pub struct Config<'a> {
 }
 
 /// The largest ACL data packet the host accepts, told to the controller with
-/// Host_Buffer_Size so it splits longer ones. 255 fits bt-hci's read buffer
+/// `Host_Buffer_Size` so it splits longer ones. 255 fits bt-hci's read buffer
 /// with the 4-byte ACL header; L2CAP reassembles the pieces.
 pub const HOST_ACL_DATA_PACKET_LENGTH: u16 = 255;
 

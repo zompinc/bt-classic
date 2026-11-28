@@ -27,6 +27,7 @@ pub struct StoredKey {
 impl StoredKey {
     /// Whether pairing that made the key was protected against a man in the
     /// middle (numeric comparison or passkey, not Just Works).
+    #[must_use]
     pub fn is_authenticated(&self) -> bool {
         matches!(
             self.kind,
@@ -61,6 +62,7 @@ impl<const N: usize> Default for MemoryKeyStore<N> {
 
 impl<const N: usize> MemoryKeyStore<N> {
     /// An empty store.
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             entries: [None; N],
@@ -153,26 +155,26 @@ impl SecurityConfig {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Action {
-    /// Accept_Connection_Request.
+    /// `Accept_Connection_Request`.
     AcceptConnection { bd_addr: BdAddr, role: Role },
-    /// Reject_Connection_Request.
+    /// `Reject_Connection_Request`.
     RejectConnection {
         bd_addr: BdAddr,
         reason: RejectReason,
     },
-    /// Link_Key_Request_Reply.
+    /// `Link_Key_Request_Reply`.
     LinkKeyReply { bd_addr: BdAddr, key: [u8; 16] },
-    /// Link_Key_Request_Negative_Reply: pair instead.
+    /// `Link_Key_Request_Negative_Reply`: pair instead.
     LinkKeyNegativeReply { bd_addr: BdAddr },
-    /// PIN_Code_Request_Negative_Reply: legacy pairing is refused.
+    /// `PIN_Code_Request_Negative_Reply`: legacy pairing is refused.
     PinCodeNegativeReply { bd_addr: BdAddr },
-    /// IO_Capability_Request_Reply.
+    /// `IO_Capability_Request_Reply`.
     IoCapabilityReply {
         bd_addr: BdAddr,
         io_capability: IoCapability,
         authentication_requirements: AuthenticationRequirements,
     },
-    /// User_Confirmation_Request_Reply or its negative reply.
+    /// `User_Confirmation_Request_Reply` or its negative reply.
     UserConfirmationReply { bd_addr: BdAddr, accept: bool },
 }
 
@@ -259,13 +261,14 @@ const PENDING: usize = 4;
 /// The pairing state machine. See the [module docs](self).
 pub struct Security {
     config: SecurityConfig,
-    /// Peers' IO capabilities from IO_Capability_Response, for deciding
+    /// Peers' IO capabilities from `IO_Capability_Response`, for deciding
     /// whether a confirmation needs the user.
     peer_io: [Option<(BdAddr, IoCapability)>; PENDING],
 }
 
 impl Security {
     /// A state machine for `config`.
+    #[must_use]
     pub const fn new(config: SecurityConfig) -> Self {
         Self {
             config,
@@ -274,6 +277,7 @@ impl Security {
     }
 
     /// The configuration.
+    #[must_use]
     pub const fn config(&self) -> &SecurityConfig {
         &self.config
     }
@@ -406,6 +410,7 @@ impl Security {
     }
 
     /// The reply to a [`ConfirmRequest`].
+    #[must_use]
     pub fn confirm(&self, request: &ConfirmRequest, accept: bool) -> Action {
         Action::UserConfirmationReply {
             bd_addr: request.bd_addr,

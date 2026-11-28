@@ -117,6 +117,7 @@ pub struct Channel {
 
 impl Channel {
     /// Both sides are configured: data may flow.
+    #[must_use]
     pub fn is_open(&self) -> bool {
         self.ours_done && self.theirs_done
     }
@@ -149,6 +150,7 @@ pub struct Outbound {
 
 impl Outbound {
     /// The PDU bytes.
+    #[must_use]
     pub fn as_bytes(&self) -> &[u8] {
         &self.bytes[..self.len]
     }
@@ -195,6 +197,7 @@ impl Default for L2cap {
 
 impl L2cap {
     /// An L2CAP layer with no PSMs registered.
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             psms: [None; MAX_PSMS],
@@ -253,6 +256,7 @@ impl L2cap {
     }
 
     /// The channel with our ID `local_cid`.
+    #[must_use]
     pub fn channel(&self, local_cid: u16) -> Option<&Channel> {
         self.channels
             .iter()
@@ -261,6 +265,7 @@ impl L2cap {
     }
 
     /// An open channel to `psm` on the link `handle`, if any.
+    #[must_use]
     pub fn find(&self, handle: ConnHandle, psm: u16) -> Option<&Channel> {
         self.channels
             .iter()
@@ -269,11 +274,13 @@ impl L2cap {
     }
 
     /// How many more PDUs the outbox takes.
+    #[must_use]
     pub fn outbox_room(&self) -> usize {
         self.outbox.iter().filter(|o| o.is_none()).count()
     }
 
     /// PDUs dropped because the outbox was full.
+    #[must_use]
     pub fn dropped(&self) -> u32 {
         self.dropped
     }
@@ -292,16 +299,13 @@ impl L2cap {
             .position(|l| l.as_ref().is_some_and(|l| l.handle == handle))?;
         let link = self.links[index].as_mut()?;
 
-        match boundary {
-            AclPacketBoundary::Continuing => {
-                if link.len == 0 && !link.overflow {
-                    return None; // a continuation without a start
-                }
+        if boundary == AclPacketBoundary::Continuing {
+            if link.len == 0 && !link.overflow {
+                return None; // a continuation without a start
             }
-            _ => {
-                link.len = 0;
-                link.overflow = false;
-            }
+        } else {
+            link.len = 0;
+            link.overflow = false;
         }
         if link.overflow {
             return None;

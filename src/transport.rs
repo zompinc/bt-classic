@@ -3,7 +3,7 @@
 //!
 //! bt-hci's `ExternalController` reads every packet into a 259-byte buffer,
 //! enough for LE but not for BR/EDR, where controllers deliver ACL packets
-//! of up to about 1021 bytes. Host_Buffer_Size should make the controller
+//! of up to about 1021 bytes. `Host_Buffer_Size` should make the controller
 //! split them (see [`crate::gap::HOST_ACL_DATA_PACKET_LENGTH`]), but not
 //! every controller does without host flow control; rootcanal does not.
 //!

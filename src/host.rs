@@ -125,6 +125,7 @@ impl RfcommTx<'_> {
     }
 
     /// Bytes `dlc` can still buffer.
+    #[must_use]
     pub fn room(&self, dlc: Dlc) -> usize {
         self.rfcomm.room(dlc)
     }
@@ -172,6 +173,7 @@ impl Default for Requests {
 }
 
 impl Requests {
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             channel: Channel::new(),
@@ -433,7 +435,7 @@ enum Packet {
 const QUEUE: usize = 16;
 
 /// ACL buffers in the controller: packets may only be sent while some are
-/// free. Completed_Packets events return them; a disconnection returns that
+/// free. `Completed_Packets` events return them; a disconnection returns that
 /// link's outstanding ones.
 struct Credits {
     free: Cell<u16>,
@@ -450,7 +452,7 @@ impl Credits {
         }
     }
 
-    /// The controller's buffer count, from Read_Buffer_Size.
+    /// The controller's buffer count, from `Read_Buffer_Size`.
     fn init(&self, total: u16) {
         self.free.set(total);
         self.freed.signal(());
@@ -490,7 +492,7 @@ impl Credits {
         }
     }
 
-    /// Credits from a Number_Of_Completed_Packets event's parameters.
+    /// Credits from a `Number_Of_Completed_Packets` event's parameters.
     fn on_completed_packets(&self, params: &[u8]) {
         let Some((&count, entries)) = params.split_first() else {
             return;

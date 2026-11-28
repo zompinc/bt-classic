@@ -78,6 +78,7 @@ const CRC_TABLE: [u8; 256] = {
 };
 
 /// The frame check sequence over `bytes`.
+#[must_use]
 pub fn fcs(bytes: &[u8]) -> u8 {
     0xff - bytes
         .iter()
@@ -95,6 +96,7 @@ pub struct Dlc {
 
 impl Dlc {
     /// The server channel, 1 to 30.
+    #[must_use]
     pub fn channel(&self) -> u8 {
         self.dlci >> 1
     }
@@ -126,6 +128,7 @@ pub struct Frame {
 }
 
 impl Frame {
+    #[must_use]
     pub fn as_bytes(&self) -> &[u8] {
         &self.bytes[..self.len]
     }
@@ -194,6 +197,7 @@ impl Default for Rfcomm {
 }
 
 impl Rfcomm {
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             servers: [None; MAX_SERVERS],
@@ -295,11 +299,13 @@ impl Rfcomm {
     }
 
     /// Whether `dlc` is open.
+    #[must_use]
     pub fn is_open(&self, dlc: Dlc) -> bool {
         self.state(dlc).is_some_and(|s| s.open)
     }
 
     /// Bytes `dlc` can still buffer for sending.
+    #[must_use]
     pub fn room(&self, dlc: Dlc) -> usize {
         self.state(dlc).map_or(0, |s| TX_BUFFER - s.tx_len)
     }
