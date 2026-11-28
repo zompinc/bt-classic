@@ -31,3 +31,14 @@ embassy-sync         = "0.8"
 embedded-io-adapters = { version = "0.7", features = ["tokio-1"] }
 tokio                = { version = "1", features = ["rt", "net", "macros", "io-util", "time", "sync"] }
 tokio-serial         = "5"
+
+[lints.rust]
+unsafe_code  = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all      = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Packing lengths into the u8 and u16 fields of HCI, L2CAP, SDP and RFCOMM is
+# most of what this crate does; an annotation at each field would bury it.
+cast_possible_truncation = "allow"
