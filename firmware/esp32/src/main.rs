@@ -29,7 +29,22 @@ use esp_hal::timer::timg::TimerGroup;
 use esp_radio::ble::controller::BleConnector;
 use log::{info, warn};
 
-esp_bootloader_esp_idf::esp_app_desc!();
+/// The version `build.rs` stamped in from git.
+const VERSION: &str = env!("BT_CLASSIC_ESP32_VERSION");
+
+// The ESP-IDF app descriptor, which espflash and the bootloader read. The
+// arguments are the macro's defaults, except the version.
+esp_bootloader_esp_idf::esp_app_desc!(
+    VERSION,
+    env!("CARGO_PKG_NAME"),
+    esp_bootloader_esp_idf::BUILD_TIME,
+    esp_bootloader_esp_idf::BUILD_DATE,
+    esp_bootloader_esp_idf::ESP_IDF_COMPATIBLE_VERSION,
+    esp_bootloader_esp_idf::MMU_PAGE_SIZE,
+    0,
+    u16::MAX,
+    esp_bootloader_esp_idf::SECURE_VERSION
+);
 
 /// Wireless Android Auto's RFCOMM service.
 const ANDROID_AUTO: u128 = 0x4de17a00_52cb_11e6_bdf4_0800200c9a66;
@@ -93,21 +108,24 @@ impl Handler for Echo {
     }
 }
 
+#[expect(
+    clippy::used_underscore_binding,
+    reason = "unused here, but the esp_hal::main expansion reads it"
+)]
 #[esp_hal::main]
 async fn main(_spawner: Spawner) {
-    let peripherals =
-        esp_hal::init(esp_hal::Config::default().with_cpu_clock(ClockConfig::from(CpuClock::max())));
+    let peripherals = esp_hal::init(
+        esp_hal::Config::default().with_cpu_clock(ClockConfig::from(CpuClock::max())),
+    );
     esp_log::init_uart!(peripherals);
+    // At warn, because release builds log nothing below it (see ESP_LOG).
+    warn!("bt-classic-esp32 {VERSION}");
     esp_alloc::heap_allocator!(size: 72 * 1024);
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     esp_rtos::start(timg0.timer0);
 
-    let connector = BleConnector::new(
-        peripherals.BT,
-        esp_radio::ble::Config::default(),
-    )
-    .unwrap();
+    let connector = BleConnector::new(peripherals.BT, esp_radio::ble::Config::default()).unwrap();
     // A BR/EDR ACL packet is up to 1021 bytes plus headers.
     let split: SplitAcl<_, 1028> = SplitAcl::new(connector);
     let hci: ExternalController<_, 4> = ExternalController::new(split);

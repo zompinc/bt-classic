@@ -61,12 +61,12 @@ impl Options {
         while let Some(arg) = args.next() {
             match arg.as_str() {
                 "--btsnoop" => {
-                    options.btsnoop = Some(args.next().unwrap_or_else(|| exit_usage(usage)))
+                    options.btsnoop = Some(args.next().unwrap_or_else(|| exit_usage(usage)));
                 }
                 "--quiet" => options.quiet = true,
                 "-h" | "--help" => exit_usage(usage),
                 _ if !arg.starts_with('-') && options.rest.is_empty() && arg.contains(':') => {
-                    options.address = arg
+                    options.address = arg;
                 }
                 _ => options.rest.push(arg),
             }
@@ -142,24 +142,21 @@ impl Sink for Tracer {
 
 /// Connects to the controller at `options.address`.
 pub async fn connect(options: &Options) -> std::io::Result<Hci> {
-    let link: Box<dyn Link> = match options.address.strip_prefix("serial:") {
-        Some(port) => {
-            let (port, baud) = match port.split_once('@') {
-                Some((port, baud)) => (port, baud.parse().map_err(std::io::Error::other)?),
-                None => (port, 921_600),
-            };
-            let serial = tokio_serial::new(port, baud)
-                .flow_control(FlowControl::Hardware)
-                .open_native_async()?;
-            println!("opened {port} at {baud} baud");
-            Box::new(serial)
-        }
-        None => {
-            let stream = TcpStream::connect(&options.address).await?;
-            stream.set_nodelay(true)?;
-            println!("connected to {}", options.address);
-            Box::new(stream)
-        }
+    let link: Box<dyn Link> = if let Some(port) = options.address.strip_prefix("serial:") {
+        let (port, baud) = match port.split_once('@') {
+            Some((port, baud)) => (port, baud.parse().map_err(std::io::Error::other)?),
+            None => (port, 921_600),
+        };
+        let serial = tokio_serial::new(port, baud)
+            .flow_control(FlowControl::Hardware)
+            .open_native_async()?;
+        println!("opened {port} at {baud} baud");
+        Box::new(serial)
+    } else {
+        let stream = TcpStream::connect(&options.address).await?;
+        stream.set_nodelay(true)?;
+        println!("connected to {}", options.address);
+        Box::new(stream)
     };
     let (reader, writer) = tokio::io::split(link);
 
@@ -201,7 +198,7 @@ pub async fn events<T>(
 }
 
 /// `AA:BB:CC:DD:EE:FF`, most significant byte first.
-pub fn addr(address: &BdAddr) -> String {
+pub fn addr(address: BdAddr) -> String {
     let b = address.raw();
     format!(
         "{:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X}",

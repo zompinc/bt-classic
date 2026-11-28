@@ -3,7 +3,7 @@
 //!
 //! bt-hci's `ExternalController` reads every packet into a 259-byte buffer,
 //! enough for LE but not for BR/EDR, where controllers deliver ACL packets
-//! of up to about 1021 bytes. Host_Buffer_Size should make the controller
+//! of up to about 1021 bytes. `Host_Buffer_Size` should make the controller
 //! split them (see [`crate::gap::HOST_ACL_DATA_PACKET_LENGTH`]), but not
 //! every controller does without host flow control; rootcanal does not.
 //!
@@ -110,6 +110,7 @@ pub struct SplitAcl<T, const MAX: usize = 1028> {
 }
 
 impl<T, const MAX: usize> SplitAcl<T, MAX> {
+    /// Wraps the transport `inner`.
     pub fn new(inner: T) -> Self {
         Self {
             inner,
@@ -202,17 +203,25 @@ mod tests {
     }
 
     impl embedded_io_async::Write for Discard {
+        #[expect(
+            clippy::unused_async_trait_impl,
+            reason = "the trait's method is async"
+        )]
         async fn write(&mut self, buf: &[u8]) -> Result<usize, Infallible> {
             Ok(buf.len())
         }
 
+        #[expect(
+            clippy::unused_async_trait_impl,
+            reason = "the trait's method is async"
+        )]
         async fn flush(&mut self) -> Result<(), Infallible> {
             Ok(())
         }
     }
 
     /// Reads every packet from `stream` through `SplitAcl` into 259-byte
-    /// buffers, as ExternalController does.
+    /// buffers, as `ExternalController` does.
     fn read_all(stream: &[u8], count: usize) -> Vec<(u8, Vec<u8>)> {
         let serial: SerialTransport<NoopRawMutex, _, _> = SerialTransport::new(stream, Discard);
         let split: SplitAcl<_> = SplitAcl::new(serial);

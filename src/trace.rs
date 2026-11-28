@@ -81,6 +81,7 @@ impl<const N: usize> Default for H4Framer<N> {
 
 impl<const N: usize> H4Framer<N> {
     /// An empty framer.
+    #[must_use]
     pub const fn new() -> Self {
         const { assert!(N >= 5, "H4Framer needs room for a 5-byte header") };
         Self {
@@ -181,8 +182,8 @@ impl<T: embedded_io_async::Write, S: Sink, const N: usize> embedded_io_async::Wr
 
 /// The btsnoop capture format, datalink type 1002 (H4).
 ///
-/// A capture is [`FILE_HEADER`] followed, for each packet, by
-/// [`record_header`] and the packet bytes, indicator included.
+/// A capture is [`FILE_HEADER`](btsnoop::FILE_HEADER) followed, for each packet, by
+/// [`record_header`](btsnoop::record_header) and the packet bytes, indicator included.
 pub mod btsnoop {
     use super::{Direction, indicator};
 
@@ -202,6 +203,7 @@ pub mod btsnoop {
     /// The record header for `packet`, which may be truncated from
     /// `original_len` bytes, captured `unix_time_us` microseconds after the
     /// Unix epoch.
+    #[must_use]
     pub fn record_header(
         direction: Direction,
         packet: &[u8],
@@ -211,7 +213,7 @@ pub mod btsnoop {
         let received = matches!(direction, Direction::ControllerToHost);
         let command_or_event = matches!(
             packet.first(),
-            Some(&indicator::COMMAND) | Some(&indicator::EVENT)
+            Some(&indicator::COMMAND | &indicator::EVENT)
         );
         let flags = u32::from(received) | (u32::from(command_or_event) << 1);
 

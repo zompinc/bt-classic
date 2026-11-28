@@ -24,8 +24,19 @@ esp-radio              = { git = "https://github.com/esp-rs/esp-hal", rev = "efc
 esp-rtos               = { git = "https://github.com/esp-rs/esp-hal", rev = "efc28aa2", features = ["esp32", "esp-radio", "embassy", "log-04"] }
 log                    = "0.4"
 
+# Beta, so pinned exactly. Reads version.json and git height in build.rs.
+[build-dependencies]
+nerdbank-gitversioning = "=3.11.206-beta.g71caefc180"
+
 [profile.release]
 debug         = true
 opt-level     = "s"
 codegen-units = 1
 lto           = "fat"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all      = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }

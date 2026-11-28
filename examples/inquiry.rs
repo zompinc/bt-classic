@@ -45,14 +45,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let seconds: f64 = options.value("--seconds").map_or(Ok(5.0), str::parse)?;
     let expect = options.value("--expect").map(str::to_owned);
     // Inquiry length is in units of 1.28 s, 1 to 0x30.
-    let length = ((seconds / 1.28).ceil() as u8).clamp(1, 0x30);
+    #[expect(clippy::cast_sign_loss, reason = "clamped to 1..=48 first")]
+    let length = (seconds / 1.28).ceil().clamp(1.0, 48.0) as u8;
     let hci = common::connect(&options).await?;
 
     let (tx, mut rx) = mpsc::unbounded_channel();
     let events = common::events(&hci, |event| {
         let report = match event {
             Event::ExtendedInquiryResult(e) => {
-                print_result(&e.bd_addr, e.class_of_device, e.rssi, e.eir_data.as_ref());
+                print_result(e.bd_addr, e.class_of_device, e.rssi, e.eir_data.as_ref());
                 Report::Found {
                     bd_addr: e.bd_addr,
                     page_scan_repetition_mode: e.page_scan_repetition_mode,
@@ -126,10 +127,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         loop {
             match rx.recv().await {
                 Some(Report::RemoteName { status, name }) => {
-                    println!(
-                        "   remote name of {}: {name:?} ({status:?})",
-                        addr(&bd_addr)
-                    );
+                    println!("   remote name of {}: {name:?} ({status:?})", addr(bd_addr));
                     if name != expected {
                         return Err(format!("remote name {name:?}, expected {expected:?}"));
                     }
@@ -153,7 +151,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn print_result(bd_addr: &BdAddr, class_of_device: [u8; 3], rssi: i8, eir: &[u8]) {
+fn print_result(bd_addr: BdAddr, class_of_device: [u8; 3], rssi: i8, eir: &[u8]) {
     println!(
         "   found {} {:?}, class 0x{:06x}, RSSI {rssi} dBm",
         addr(bd_addr),

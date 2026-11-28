@@ -26,7 +26,7 @@ use tokio::sync::mpsc;
 /// Wireless Android Auto's RFCOMM service.
 const ANDROID_AUTO: u128 = 0x4de17a00_52cb_11e6_bdf4_0800200c9a66;
 
-/// What aa-dongle registers with BlueZ as "AA Wireless", a server on
+/// What aa-dongle registers with `BlueZ` as "AA Wireless", a server on
 /// channel 8.
 static AA_WIRELESS: ServiceRecord<'static> = rfcomm_service_record!(
     handle: 0x0001_0001,
@@ -35,7 +35,7 @@ static AA_WIRELESS: ServiceRecord<'static> = rfcomm_service_record!(
     name: "AA Wireless",
 );
 
-/// BlueZ's HSP headset (HS) record: Headset and Generic Audio, HSP 1.2.
+/// `BlueZ`'s HSP headset (HS) record: Headset and Generic Audio, HSP 1.2.
 static HSP_HS: ServiceRecord<'static> = rfcomm_service_record!(
     handle: 0x0001_0002,
     classes: [DataElement::Uuid16(uuid::HEADSET), DataElement::Uuid16(uuid::GENERIC_AUDIO)],

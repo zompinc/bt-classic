@@ -126,7 +126,7 @@ async fn procedure(
                 clock_offset,
                 name,
             } if name.as_deref() == Some(expected) && target.is_none() => {
-                println!("   found {expected:?} at {}", addr(&bd_addr));
+                println!("   found {expected:?} at {}", addr(bd_addr));
                 target = Some((bd_addr, page_scan_repetition_mode, clock_offset));
             }
             Progress::InquiryComplete => break,

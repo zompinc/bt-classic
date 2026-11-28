@@ -35,7 +35,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
 
         let address = ReadBdAddr::new().exec(&controller).await?;
-        println!("   BD_ADDR {}", addr(&address));
+        println!("   BD_ADDR {}", addr(address));
 
         let features = ReadLocalSupportedFeatures::new().exec(&controller).await?;
         println!(

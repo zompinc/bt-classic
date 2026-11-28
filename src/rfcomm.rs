@@ -78,6 +78,7 @@ const CRC_TABLE: [u8; 256] = {
 };
 
 /// The frame check sequence over `bytes`.
+#[must_use]
 pub fn fcs(bytes: &[u8]) -> u8 {
     0xff - bytes
         .iter()
@@ -89,12 +90,15 @@ pub fn fcs(bytes: &[u8]) -> u8 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Dlc {
+    /// Our CID of the L2CAP channel the session runs on.
     pub l2cap_cid: u16,
+    /// The data link connection identifier inside the session.
     pub dlci: u8,
 }
 
 impl Dlc {
     /// The server channel, 1 to 30.
+    #[must_use]
     pub fn channel(&self) -> u8 {
         self.dlci >> 1
     }
@@ -104,7 +108,9 @@ impl Dlc {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum RfcommEvent {
+    /// The channel is open: data may flow.
     Opened(Dlc),
+    /// The channel was closed, by either side or with its session.
     Closed(Dlc),
     /// A channel we asked for with [`Rfcomm::connect`] was refused, or its
     /// session went away before it opened.
@@ -114,18 +120,23 @@ pub enum RfcommEvent {
 /// Data that arrived on an open channel.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Received<'a> {
+    /// The channel the data arrived on.
     pub dlc: Dlc,
+    /// The payload, without the RFCOMM header.
     pub data: &'a [u8],
 }
 
 /// A frame to send on an L2CAP channel.
 pub struct Frame {
+    /// Our CID of the L2CAP channel to send it on.
     pub l2cap_cid: u16,
     len: usize,
     bytes: [u8; MAX_FRAME + 6],
 }
 
 impl Frame {
+    /// The encoded frame.
+    #[must_use]
     pub fn as_bytes(&self) -> &[u8] {
         &self.bytes[..self.len]
     }
@@ -139,7 +150,10 @@ pub enum SendError {
     NotOpen,
     /// The transmit buffer has less room than the data needs; `room` bytes
     /// would fit.
-    Full { room: usize },
+    Full {
+        /// How many bytes would fit now.
+        room: usize,
+    },
 }
 
 struct Session {
@@ -194,6 +208,8 @@ impl Default for Rfcomm {
 }
 
 impl Rfcomm {
+    /// RFCOMM with no sessions and no registered channels.
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             servers: [None; MAX_SERVERS],
@@ -295,17 +311,23 @@ impl Rfcomm {
     }
 
     /// Whether `dlc` is open.
+    #[must_use]
     pub fn is_open(&self, dlc: Dlc) -> bool {
         self.state(dlc).is_some_and(|s| s.open)
     }
 
     /// Bytes `dlc` can still buffer for sending.
+    #[must_use]
     pub fn room(&self, dlc: Dlc) -> usize {
         self.state(dlc).map_or(0, |s| TX_BUFFER - s.tx_len)
     }
 
     /// Queues `data` for `dlc`, all or nothing. It goes out in frames as
     /// credits allow.
+    ///
+    /// # Errors
+    ///
+    /// [`SendError`] if `dlc` is not open or its buffer has no room for `data`.
     pub fn send(&mut self, dlc: Dlc, data: &[u8]) -> Result<(), SendError> {
         let state = self
             .state_mut(dlc)
@@ -957,7 +979,7 @@ mod tests {
         let hello = data_from_peer(17, None, b"hello");
         let got = rfcomm.on_data(CID, &hello).unwrap();
         assert_eq!(got.data, b"hello");
-        assert!(outbound(&mut rfcomm).is_empty());
+        assert_eq!(outbound(&mut rfcomm), Vec::<Vec<u8>>::new());
         rfcomm.on_data(CID, &data_from_peer(17, None, b"again"));
         let out = outbound(&mut rfcomm);
         assert_eq!(out.len(), 1);
@@ -1058,7 +1080,7 @@ mod tests {
         let mut sabm = from_peer(0, 0x3f, &[]);
         *sabm.last_mut().unwrap() ^= 0xff;
         rfcomm.on_data(CID, &sabm);
-        assert!(outbound(&mut rfcomm).is_empty());
+        assert_eq!(outbound(&mut rfcomm), Vec::<Vec<u8>>::new());
     }
 
     #[test]

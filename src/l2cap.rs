@@ -26,6 +26,10 @@ pub const MTU: u16 = 672;
 pub const MAX_PDU: usize = 4 + MTU as usize;
 
 /// Protocol/Service Multiplexer values.
+#[expect(
+    missing_docs,
+    reason = "PSM values, named as the Assigned Numbers name them"
+)]
 pub mod psm {
     pub const SDP: u16 = 0x0001;
     pub const RFCOMM: u16 = 0x0003;
@@ -96,7 +100,9 @@ mod info {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct Channel {
+    /// The ACL connection the channel runs on.
     pub handle: ConnHandle,
+    /// The protocol on the channel, such as [`psm::RFCOMM`].
     pub psm: u16,
     /// Our channel ID: where the peer sends.
     pub local_cid: u16,
@@ -117,6 +123,7 @@ pub struct Channel {
 
 impl Channel {
     /// Both sides are configured: data may flow.
+    #[must_use]
     pub fn is_open(&self) -> bool {
         self.ours_done && self.theirs_done
     }
@@ -126,7 +133,9 @@ impl Channel {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum ChannelEvent {
+    /// Both sides finished configuring the channel: data may flow.
     Opened(Channel),
+    /// The channel was disconnected, by either side or with its connection.
     Closed(Channel),
     /// A channel we asked for with [`L2cap::connect`] was refused.
     Failed(Channel),
@@ -135,13 +144,16 @@ pub enum ChannelEvent {
 /// Data that arrived on an open channel.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Received<'a> {
+    /// The channel the data arrived on.
     pub channel: Channel,
+    /// The payload, without the L2CAP header.
     pub data: &'a [u8],
 }
 
 /// A PDU to send: basic header included.
 #[derive(Clone)]
 pub struct Outbound {
+    /// The ACL connection to send it on.
     pub handle: ConnHandle,
     len: usize,
     bytes: [u8; MAX_PDU],
@@ -149,6 +161,7 @@ pub struct Outbound {
 
 impl Outbound {
     /// The PDU bytes.
+    #[must_use]
     pub fn as_bytes(&self) -> &[u8] {
         &self.bytes[..self.len]
     }
@@ -195,6 +208,7 @@ impl Default for L2cap {
 
 impl L2cap {
     /// An L2CAP layer with no PSMs registered.
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             psms: [None; MAX_PSMS],
@@ -253,6 +267,7 @@ impl L2cap {
     }
 
     /// The channel with our ID `local_cid`.
+    #[must_use]
     pub fn channel(&self, local_cid: u16) -> Option<&Channel> {
         self.channels
             .iter()
@@ -261,6 +276,7 @@ impl L2cap {
     }
 
     /// An open channel to `psm` on the link `handle`, if any.
+    #[must_use]
     pub fn find(&self, handle: ConnHandle, psm: u16) -> Option<&Channel> {
         self.channels
             .iter()
@@ -269,11 +285,13 @@ impl L2cap {
     }
 
     /// How many more PDUs the outbox takes.
+    #[must_use]
     pub fn outbox_room(&self) -> usize {
         self.outbox.iter().filter(|o| o.is_none()).count()
     }
 
     /// PDUs dropped because the outbox was full.
+    #[must_use]
     pub fn dropped(&self) -> u32 {
         self.dropped
     }
@@ -292,16 +310,13 @@ impl L2cap {
             .position(|l| l.as_ref().is_some_and(|l| l.handle == handle))?;
         let link = self.links[index].as_mut()?;
 
-        match boundary {
-            AclPacketBoundary::Continuing => {
-                if link.len == 0 && !link.overflow {
-                    return None; // a continuation without a start
-                }
+        if boundary == AclPacketBoundary::Continuing {
+            if link.len == 0 && !link.overflow {
+                return None; // a continuation without a start
             }
-            _ => {
-                link.len = 0;
-                link.overflow = false;
-            }
+        } else {
+            link.len = 0;
+            link.overflow = false;
         }
         if link.overflow {
             return None;
@@ -351,6 +366,10 @@ impl L2cap {
     }
 
     /// Queues `data` as one SDU on the open channel `local_cid`.
+    ///
+    /// # Errors
+    ///
+    /// [`SendError`] if the channel is not open, `data` is longer than the peer's MTU, or the outbox is full.
     pub fn send(&mut self, local_cid: u16, data: &[u8]) -> Result<(), SendError> {
         let channel = *self
             .channels
@@ -1181,7 +1200,7 @@ mod tests {
                 &[0, 0, c[0], c[1], 0x01, 0x00, 0, 0],
             ),
         );
-        assert!(outbox(&mut l2cap).is_empty());
+        assert_eq!(outbox(&mut l2cap), Vec::<Vec<u8>>::new());
         feed(
             &mut l2cap,
             &signal(
