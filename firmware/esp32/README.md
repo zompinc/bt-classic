@@ -17,4 +17,4 @@ The first log line after boot is the version, which `build.rs` takes from `versi
 
 ## Keep interrupt latency low
 
-esp-radio's default controller configuration handles BR/EDR on the ESP32, but BR/EDR links do not survive long interrupt latency. esp-log writes each log line to the UART with interrupts disabled, about 10 ms per line at 115200 baud. Log lines while a link comes up make the link time out (HCI reason 0x08). For that reason `.cargo/config.toml` sets `ESP_LOG = "warn"`.
+esp-radio runs the controller in dual mode with its `bredr` feature and `Config::with_bredr_max_connections` (BLE-only is the default). BR/EDR links do not survive long interrupt latency. esp-log writes each log line to the UART with interrupts disabled, about 10 ms per line at 115200 baud. Log lines while a link comes up make the link time out (HCI reason 0x08). For that reason `.cargo/config.toml` sets `ESP_LOG = "warn"`.
