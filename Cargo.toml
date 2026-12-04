@@ -6,7 +6,16 @@ rust-version = "1.88"
 description  = "Bluetooth Classic (BR/EDR) host stack for no_std Rust: L2CAP, SDP and RFCOMM over HCI"
 license      = "MIT OR Apache-2.0"
 repository   = "https://github.com/zompinc/bt-classic"
-publish      = false
+readme       = "README.md"
+keywords     = ["bluetooth", "bredr", "rfcomm", "embedded", "no-std"]
+categories   = ["embedded", "no-std", "network-programming"]
+# The library and its examples: tests, firmware and tooling stay in the repository.
+include      = ["/src", "/examples", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+# docs.rs builds with all features by default, but bt-hci rejects `log` and
+# `defmt` together.
+[package.metadata.docs.rs]
+features = ["log"]
 
 [features]
 defmt = ["dep:defmt", "bt-hci/defmt", "embedded-io/defmt", "embedded-io-async/defmt"]
