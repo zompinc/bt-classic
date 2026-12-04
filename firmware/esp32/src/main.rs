@@ -3,9 +3,9 @@
 //! (Just Works), serves the Android Auto (RFCOMM 8) and HSP headset (RFCOMM
 //! 6) records and echoes RFCOMM data, like the PC `discoverable` example.
 //!
-//! esp-radio's default controller configuration already handles BR/EDR on
-//! the ESP32. What it needs is short interrupt latency: see the `ESP_LOG`
-//! note in `.cargo/config.toml`. Link keys live in RAM, so a reset forgets
+//! esp-radio starts the controller in dual mode with its `bredr` feature and
+//! `with_bredr_max_connections`. BR/EDR links also need short interrupt
+//! latency: see the `ESP_LOG` note in `.cargo/config.toml`. Link keys live in RAM, so a reset forgets
 //! bonds.
 
 #![no_std]
@@ -125,7 +125,13 @@ async fn main(_spawner: Spawner) {
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     esp_rtos::start(timg0.timer0);
 
-    let connector = BleConnector::new(peripherals.BT, esp_radio::ble::Config::default()).unwrap();
+    // The default is BLE-only. Two ACL links is ESP-IDF's BR/EDR default: the
+    // device accepts a connection and can also open one.
+    let connector = BleConnector::new(
+        peripherals.BT,
+        esp_radio::ble::Config::default().with_bredr_max_connections(2),
+    )
+    .unwrap();
     // A BR/EDR ACL packet is up to 1021 bytes plus headers.
     let split: SplitAcl<_, 1028> = SplitAcl::new(connector);
     let hci: ExternalController<_, 4> = ExternalController::new(split);

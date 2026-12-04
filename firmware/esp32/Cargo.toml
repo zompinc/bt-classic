@@ -15,13 +15,13 @@ bt-hci                 = { version = "0.11", default-features = false }
 embassy-executor       = "0.10.0"
 embassy-futures        = "0.1"
 embassy-time           = "0.5"
-esp-alloc              = { git = "https://github.com/esp-rs/esp-hal", rev = "efc28aa2", features = ["esp32"] }
-esp-backtrace          = { git = "https://github.com/esp-rs/esp-hal", rev = "efc28aa2", features = ["esp32", "panic-handler", "log-04"] }
-esp-bootloader-esp-idf = { git = "https://github.com/esp-rs/esp-hal", rev = "efc28aa2", features = ["esp32"] }
-esp-hal                = { git = "https://github.com/esp-rs/esp-hal", rev = "efc28aa2", features = ["esp32", "log-04", "unstable"] }
-esp-log                = { git = "https://github.com/esp-rs/esp-hal", rev = "efc28aa2", features = ["esp32", "log-04"] }
-esp-radio              = { git = "https://github.com/esp-rs/esp-hal", rev = "efc28aa2", features = ["esp32", "ble", "log-04", "unstable"] }
-esp-rtos               = { git = "https://github.com/esp-rs/esp-hal", rev = "efc28aa2", features = ["esp32", "esp-radio", "embassy", "log-04"] }
+esp-alloc              = { git = "https://github.com/esp-rs/esp-hal", rev = "6c9940c3", features = ["esp32"] }
+esp-backtrace          = { git = "https://github.com/esp-rs/esp-hal", rev = "6c9940c3", features = ["esp32", "panic-handler", "log-04"] }
+esp-bootloader-esp-idf = { git = "https://github.com/esp-rs/esp-hal", rev = "6c9940c3", features = ["esp32"] }
+esp-hal                = { git = "https://github.com/esp-rs/esp-hal", rev = "6c9940c3", features = ["esp32", "log-04", "unstable"] }
+esp-log                = { git = "https://github.com/esp-rs/esp-hal", rev = "6c9940c3", features = ["esp32", "log-04"] }
+esp-radio              = { git = "https://github.com/esp-rs/esp-hal", rev = "6c9940c3", features = ["esp32", "ble", "bredr", "log-04", "unstable"] }
+esp-rtos               = { git = "https://github.com/esp-rs/esp-hal", rev = "6c9940c3", features = ["esp32", "esp-radio", "embassy", "log-04"] }
 log                    = "0.4"
 
 # Beta, so pinned exactly. Reads version.json and git height in build.rs.
